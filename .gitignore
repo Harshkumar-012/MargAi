@@ -14,3 +14,6 @@ node_modules/
 
 # Wrangler generated files
 .wrangler/
+
+# Vercel generated files
+.vercel/
