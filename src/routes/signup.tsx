@@ -1,5 +1,5 @@
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -16,34 +16,61 @@ function SignupPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const [canResend, setCanResend] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+
+  // 60-second resend cooldown
+  useEffect(() => {
+    if (cooldown <= 0) return;
+
+    const timer = window.setTimeout(() => {
+      setCooldown((previous) => previous - 1);
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
   const handleSignup = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     setError("");
     setMessage("");
+    setResendMessage("");
     setLoading(true);
 
     try {
       const supabase = createClient();
 
+      const normalizedEmail = email.trim().toLowerCase();
+
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: normalizedEmail,
         password,
         options: {
           data: {
-            full_name: name,
+            full_name: name.trim(),
           },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       if (data.session) {
-        setMessage("Account created successfully. You can now continue.");
+        setMessage(
+          "Account created successfully. You can now continue.",
+        );
+        setCanResend(false);
       } else {
         setMessage(
           "Account created! Please check your email and click the verification link before logging in.",
         );
+        setCanResend(true);
+        setCooldown(60);
       }
     } catch (err) {
       setError(
@@ -53,6 +80,51 @@ function SignupPage() {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Resend verification email
+  const handleResendVerification = async () => {
+    if (!email.trim()) {
+      setError("Please enter your email address first.");
+      return;
+    }
+
+    if (cooldown > 0) return;
+
+    setError("");
+    setMessage("");
+    setResendMessage("");
+    setResendLoading(true);
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim().toLowerCase(),
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      setResendMessage(
+        "Verification email sent. Please check your inbox and spam folder.",
+      );
+
+      setCooldown(60);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to resend verification email. Please try again later.",
+      );
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -157,6 +229,30 @@ function SignupPage() {
           </Button>
         </form>
 
+        {canResend && (
+          <div className="mt-4 space-y-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleResendVerification}
+              disabled={resendLoading || cooldown > 0}
+            >
+              {resendLoading
+                ? "Sending..."
+                : cooldown > 0
+                  ? `Resend available in ${cooldown}s`
+                  : "Resend Verification Email"}
+            </Button>
+
+            {resendMessage && (
+              <p className="rounded-lg bg-primary/10 p-3 text-sm text-primary">
+                {resendMessage}
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="my-5 flex items-center gap-3">
           <div className="h-px flex-1 bg-border" />
           <span className="text-sm text-muted-foreground">OR</span>
@@ -168,14 +264,17 @@ function SignupPage() {
           variant="outline"
           className="w-full"
           onClick={handleGoogleSignup}
-          disabled={loading}
+          disabled={loading || resendLoading}
         >
           Continue with Google
         </Button>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-primary hover:underline">
+          <Link
+            to="/login"
+            className="font-semibold text-primary hover:underline"
+          >
             Login
           </Link>
         </p>

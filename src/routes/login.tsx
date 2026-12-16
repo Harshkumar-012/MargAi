@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -16,27 +16,59 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+  const [canResend, setCanResend] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+
+  // Resend email cooldown timer
+  useEffect(() => {
+    if (cooldown <= 0) return;
+
+    const timer = window.setTimeout(() => {
+      setCooldown((previous) => previous - 1);
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     setError("");
+    setResendMessage("");
     setLoading(true);
 
     try {
       const supabase = createClient();
 
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim().toLowerCase(),
         password,
       });
 
-      if (error) throw error;
+      if (error) {
+        // Show resend option if email is not verified
+        if (
+          error.message.toLowerCase().includes("email not confirmed") ||
+          error.message.toLowerCase().includes("email_not_confirmed")
+        ) {
+          setCanResend(true);
+          setError("Please verify your email before logging in.");
+          return;
+        }
+
+        throw error;
+      }
 
       if (!data.user?.email_confirmed_at) {
         await supabase.auth.signOut();
+        setCanResend(true);
         setError("Please verify your email before logging in.");
         return;
       }
 
+      setCanResend(false);
       await navigate({ to: "/resume" });
     } catch (err) {
       setError(
@@ -44,6 +76,48 @@ function LoginPage() {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Resend verification email
+  const handleResendVerification = async () => {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail) {
+      setResendMessage("Please enter your email address first.");
+      return;
+    }
+
+    if (cooldown > 0 || resendLoading) return;
+
+    setResendLoading(true);
+    setResendMessage("");
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: normalizedEmail,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+
+      if (error) throw error;
+
+      setResendMessage(
+        "If this email belongs to an unverified account, a verification email has been sent. Please check your inbox and spam folder.",
+      );
+      setCooldown(60);
+    } catch (err) {
+      setResendMessage(
+        err instanceof Error
+          ? err.message
+          : "Unable to resend verification email. Please try again.",
+      );
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -93,7 +167,12 @@ function LoginPage() {
               id="email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setCanResend(false);
+                setError("");
+                setResendMessage("");
+              }}
               placeholder="Enter your email"
               required
               className="w-full rounded-lg border border-border bg-background px-4 py-3 outline-none focus:border-primary"
@@ -121,6 +200,30 @@ function LoginPage() {
             </p>
           )}
 
+          {canResend && (
+            <div className="space-y-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={handleResendVerification}
+                disabled={resendLoading || cooldown > 0 || loading}
+              >
+                {resendLoading
+                  ? "Sending..."
+                  : cooldown > 0
+                    ? `Resend available in ${cooldown}s`
+                    : "Resend Verification Email"}
+              </Button>
+
+              {resendMessage && (
+                <p className="text-sm text-muted-foreground">
+                  {resendMessage}
+                </p>
+              )}
+            </div>
+          )}
+
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? "Logging in..." : "Login"}
           </Button>
@@ -144,7 +247,10 @@ function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Don't have an account?{" "}
-          <Link to="/signup" className="font-semibold text-primary hover:underline">
+          <Link
+            to="/signup"
+            className="font-semibold text-primary hover:underline"
+          >
             Sign Up
           </Link>
         </p>
