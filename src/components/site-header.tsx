@@ -19,13 +19,14 @@ export function Logo() {
   return (
     <Link
       to="/"
-      className="flex items-center gap-3 text-xl leading-tight font-extrabold"
+      className="flex h-12 items-center overflow-hidden"
       aria-label="MargAi home"
     >
-      <img src={logoAsset.url} alt="" aria-hidden="true" className="h-12 w-auto" />
-      <span className="text-2xl tracking-tight">
-        Marg<span className="text-primary">Ai</span>
-      </span>
+      <img
+        src="https://res.cloudinary.com/jhdneqqr/image/upload/v1797448033/MargAi_logo.jpg"
+        alt="MargAi"
+        className="h-17.5 w-auto max-w-none object-contain"
+      />
     </Link>
   );
 }

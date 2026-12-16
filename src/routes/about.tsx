@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About | MargAi" },
+      { title: "About | मार्गAi" },
       {
         name: "description",
         content:
           "MargAi brings AI career advice and resume feedback together so you always know what to do next.",
       },
-      { property: "og:title", content: "About MargAi" },
+      { property: "og:title", content: "About मार्गAi" },
       { property: "og:description", content: "AI career advice and resume feedback in one place." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -35,7 +35,7 @@ const CARDS = [
 function About() {
   return (
     <div className="page-enter">
-      <PageHead title="About MargAi">
+      <PageHead title="About मार्गAi">
         MargAi brings career advice and resume feedback together so you always know what to do next.
       </PageHead>
       <section className="py-[70px]">
