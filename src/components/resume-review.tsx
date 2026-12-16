@@ -25,12 +25,23 @@ import { cn } from "@/lib/utils";
 
 export type { ResumeReviewData };
 
-function Group({ icon, title, items, tone }: { icon: ReactNode; title: string; items: string[]; tone: string }) {
+function Group({
+  icon,
+  title,
+  items,
+  tone,
+}: {
+  icon: ReactNode;
+  title: string;
+  items: string[];
+  tone: string;
+}) {
   if (!items.length) return null;
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
       <h5 className={cn("mb-3 flex items-center gap-2 font-bold", tone)}>
-        {icon} {title} <span className="text-sm font-semibold text-muted-foreground">({items.length})</span>
+        {icon} {title}{" "}
+        <span className="text-sm font-semibold text-muted-foreground">({items.length})</span>
       </h5>
       <ul className="list-disc space-y-1.5 pl-5 text-sm">
         {items.map((t, i) => (
@@ -45,7 +56,12 @@ function Group({ icon, title, items, tone }: { icon: ReactNode; title: string; i
 export function ReviewFindings({ review }: { review: ResumeReviewData }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Group icon={<X className="size-5" />} title="Mistakes" items={review.mistakes} tone="text-destructive" />
+      <Group
+        icon={<X className="size-5" />}
+        title="Mistakes"
+        items={review.mistakes}
+        tone="text-destructive"
+      />
       <Group
         icon={<Wrench className="size-5" />}
         title="Improvements"
@@ -70,8 +86,18 @@ export function ReviewFindings({ review }: { review: ResumeReviewData }) {
         items={review.missing}
         tone="text-destructive"
       />
-      <Group icon={<AlertTriangle className="size-5" />} title="Weak sections" items={review.weak} tone="text-warning" />
-      <Group icon={<Check className="size-5" />} title="What's already good" items={review.good} tone="text-success" />
+      <Group
+        icon={<AlertTriangle className="size-5" />}
+        title="Weak sections"
+        items={review.weak}
+        tone="text-warning"
+      />
+      <Group
+        icon={<Check className="size-5" />}
+        title="What's already good"
+        items={review.good}
+        tone="text-success"
+      />
     </div>
   );
 }
@@ -115,14 +141,18 @@ export function MissingDetailsForm({
                 <label htmlFor={id} className="field-label">
                   {DETAIL_FIELDS[key].label}
                   {questions.has(key) ? null : (
-                    <span className="ml-2 text-sm font-normal text-muted-foreground">(optional extra)</span>
+                    <span className="ml-2 text-sm font-normal text-muted-foreground">
+                      (optional extra)
+                    </span>
                   )}
                 </label>
                 <small className="text-muted-foreground">
                   {value.length}/{MAX_DETAIL_CHARS}
                 </small>
               </div>
-              {questions.get(key) ? <p className="mb-1.5 text-sm text-muted-foreground">{questions.get(key)}</p> : null}
+              {questions.get(key) ? (
+                <p className="mb-1.5 text-sm text-muted-foreground">{questions.get(key)}</p>
+              ) : null}
               <textarea
                 id={id}
                 className="field min-h-[96px] resize-y"
@@ -138,10 +168,17 @@ export function MissingDetailsForm({
 
       {others.length ? (
         <div className="mt-5">
-          <p className="mb-2 text-sm font-semibold text-muted-foreground">Want to add something else?</p>
+          <p className="mb-2 text-sm font-semibold text-muted-foreground">
+            Want to add something else?
+          </p>
           <div className="flex flex-wrap gap-2">
             {others.map((key) => (
-              <Button key={key} type="button" variant="chip" onClick={() => setShown((s) => [...s, key])}>
+              <Button
+                key={key}
+                type="button"
+                variant="chip"
+                onClick={() => setShown((s) => [...s, key])}
+              >
                 <Plus /> {DETAIL_FIELDS[key].label}
               </Button>
             ))}

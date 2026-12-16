@@ -97,7 +97,11 @@
   --ring: oklch(0.474 0.231 278.2);
 
   /* Gradients & shadows */
-  --gradient-hero: linear-gradient(120deg, oklch(0.987 0.007 295.5) 0%, oklch(0.949 0.027 295.1) 100%);
+  --gradient-hero: linear-gradient(
+    120deg,
+    oklch(0.987 0.007 295.5) 0%,
+    oklch(0.949 0.027 295.1) 100%
+  );
   --gradient-band: linear-gradient(120deg, oklch(0.474 0.231 278.2), oklch(0.577 0.213 283.3));
   --shadow-card: 0 6px 24px oklch(0.474 0.231 278.2 / 0.06);
   --shadow-paper: 0 20px 40px oklch(0.406 0.198 278 / 0.25);

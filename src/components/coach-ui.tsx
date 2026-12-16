@@ -8,7 +8,9 @@ export function PageHead({ title, children }: { title: string; children: ReactNo
   return (
     <div className="bg-hero border-b border-border pt-14 pb-10">
       <div className="wrap">
-        <h1 className="text-[clamp(32px,4.4vw,52px)] leading-tight font-extrabold tracking-tight">{title}</h1>
+        <h1 className="text-[clamp(32px,4.4vw,52px)] leading-tight font-extrabold tracking-tight">
+          {title}
+        </h1>
         <p className="mt-2.5 max-w-[720px] text-[19px] text-muted-foreground">{children}</p>
       </div>
     </div>
@@ -17,7 +19,12 @@ export function PageHead({ title, children }: { title: string; children: ReactNo
 
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cn("mb-6 rounded-[20px] border border-border bg-card p-6 shadow-card md:p-8", className)}>
+    <div
+      className={cn(
+        "mb-6 rounded-[20px] border border-border bg-card p-6 shadow-card md:p-8",
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -25,7 +32,12 @@ export function Panel({ className, children }: { className?: string; children: R
 
 export function ScoreRing({ score }: { score: number }) {
   return (
-    <div className="score-ring" style={{ "--p": score } as CSSProperties} role="img" aria-label={`Score ${score} out of 100`}>
+    <div
+      className="score-ring"
+      style={{ "--p": score } as CSSProperties}
+      role="img"
+      aria-label={`Score ${score} out of 100`}
+    >
       <span className="grid size-[84px] place-items-center rounded-full bg-card">{score}</span>
     </div>
   );
@@ -64,7 +76,10 @@ export function Stepper({ step, total }: { step: number; total: number }) {
   return (
     <div className="mb-5 flex gap-2" aria-label={`Step ${step + 1} of ${total}`}>
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-primary" : "bg-border")} />
+        <span
+          key={i}
+          className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-primary" : "bg-border")}
+        />
       ))}
     </div>
   );

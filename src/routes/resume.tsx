@@ -1,3 +1,5 @@
+import { redirect } from "@tanstack/react-router";
+import { checkVerifiedUser } from "@/lib/auth.functions";
 import { createFileRoute } from "@tanstack/react-router";
 import { Copy, Download, FileText, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
@@ -20,7 +22,16 @@ import {
 } from "@/lib/coach.shared";
 import { readResumeFile } from "@/lib/resume-file";
 
+
 export const Route = createFileRoute("/resume")({
+  beforeLoad: async () => {
+    try {
+      await checkVerifiedUser();
+    } catch {
+      throw redirect({ to: "/login" });
+    }
+  },
+
   head: () => ({
     meta: [
       { title: "Resume Help | MargAi" },
@@ -30,13 +41,17 @@ export const Route = createFileRoute("/resume")({
           "See concise resume feedback, best company matches with match percentages, fill in missing details, and download an AI-rewritten resume.",
       },
       { property: "og:title", content: "Resume Help | MargAi" },
-      { property: "og:description", content: "AI resume analysis, company matching, and rewrite you can download." },
+      {
+        property: "og:description",
+        content: "AI resume analysis, company matching, and rewrite you can download.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ResumePage,
 });
+
 
 type Analysis = Awaited<ReturnType<typeof analyzeResume>>;
 type Improved = Awaited<ReturnType<typeof improveResume>> & { target: string | null };
@@ -84,12 +99,18 @@ function ResumePage() {
       const text = await resolveText(cSource);
       if (text === null) return;
       if (text.length < MIN_RESUME_CHARS) {
-        toast.error("Could not find enough resume text. Try a clearer file or use the text option.");
+        toast.error(
+          "Could not find enough resume text. Try a clearer file or use the text option.",
+        );
         return;
       }
       setCBusy("Analyzing resume & matching companies...");
       const result = await analyzeResume({
-        data: { resumeText: text, experienceLevel: exp as ExperienceLevel, previousRole: prev.trim() },
+        data: {
+          resumeText: text,
+          experienceLevel: exp as ExperienceLevel,
+          previousRole: prev.trim(),
+        },
       });
       setChecklistText(text);
       setAnalysis(result);
@@ -118,7 +139,9 @@ function ResumePage() {
         data: { resumeText: text, targetJob: target, experienceLevel: level, extraDetails },
       });
       setImproved({ ...result, target });
-      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      requestAnimationFrame(() =>
+        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -132,12 +155,18 @@ function ResumePage() {
       const text = await resolveText(aSource);
       if (text === null) return;
       if (text.length < MIN_RESUME_CHARS) {
-        toast.error("Could not find enough resume text. Try a clearer file or use the text option.");
+        toast.error(
+          "Could not find enough resume text. Try a clearer file or use the text option.",
+        );
         return;
       }
       setABusy("Analyzing resume & matching companies...");
       const result = await analyzeResume({
-        data: { resumeText: text, experienceLevel: exp || null, previousRole: job.trim() || prev.trim() || null },
+        data: {
+          resumeText: text,
+          experienceLevel: exp || null,
+          previousRole: job.trim() || prev.trim() || null,
+        },
       });
       setAText(text);
       setAAnalysis(result);
@@ -192,8 +221,8 @@ function ResumePage() {
   return (
     <div className="page-enter">
       <PageHead title="Resume Help">
-        Find every mistake and gap in your resume, see your best company matches, fill in what's missing, then get a
-        rewritten version you can download.
+        Find every mistake and gap in your resume, see your best company matches, fill in what's
+        missing, then get a rewritten version you can download.
       </PageHead>
 
       <section className="py-[70px]">
@@ -202,7 +231,8 @@ function ResumePage() {
           <Panel>
             <h3 className="mb-1.5 text-2xl font-bold">Get your resume review</h3>
             <p className="mb-5 text-muted-foreground">
-              Tell us about your experience and upload your resume to get concise feedback and company matches.
+              Tell us about your experience and upload your resume to get concise feedback and
+              company matches.
             </p>
             <Stepper step={step} total={4} />
 
@@ -217,15 +247,24 @@ function ResumePage() {
                   setStep(1);
                 }}
               >
-                <label htmlFor="exp" className="field-label">Experience level</label>
-                <select id="exp" className="field" value={exp} onChange={(e) => setExp(e.target.value as ExperienceLevel)}>
+                <label htmlFor="exp" className="field-label">
+                  Experience level
+                </label>
+                <select
+                  id="exp"
+                  className="field"
+                  value={exp}
+                  onChange={(e) => setExp(e.target.value as ExperienceLevel)}
+                >
                   <option value="">Select experience level</option>
                   {EXPERIENCE_LEVELS.map((l) => (
                     <option key={l}>{l}</option>
                   ))}
                 </select>
                 <div className="mt-5 flex gap-3">
-                  <Button type="submit" variant="hero" size="pill">Continue</Button>
+                  <Button type="submit" variant="hero" size="pill">
+                    Continue
+                  </Button>
                 </div>
               </form>
             )}
@@ -242,7 +281,9 @@ function ResumePage() {
                 }}
               >
                 <h4 className="text-[19px] font-bold">{rq.heading}</h4>
-                <label htmlFor="prev" className="field-label">{rq.label}</label>
+                <label htmlFor="prev" className="field-label">
+                  {rq.label}
+                </label>
                 <input
                   id="prev"
                   className="field"
@@ -252,8 +293,17 @@ function ResumePage() {
                   placeholder={rq.placeholder}
                 />
                 <div className="mt-5 flex gap-3">
-                  <Button type="button" variant="heroOutline" size="pill" onClick={() => setStep(0)}>Back</Button>
-                  <Button type="submit" variant="hero" size="pill">Continue</Button>
+                  <Button
+                    type="button"
+                    variant="heroOutline"
+                    size="pill"
+                    onClick={() => setStep(0)}
+                  >
+                    Back
+                  </Button>
+                  <Button type="submit" variant="hero" size="pill">
+                    Continue
+                  </Button>
                 </div>
               </form>
             )}
@@ -261,11 +311,27 @@ function ResumePage() {
             {step === 2 && (
               <div>
                 <h4 className="text-[19px] font-bold">Upload your resume</h4>
-                <p className="mb-4 text-muted-foreground">Upload your resume or paste your resume text below.</p>
+                <p className="mb-4 text-muted-foreground">
+                  Upload your resume or paste your resume text below.
+                </p>
                 <ResumeInput value={cSource} onChange={setCSource} />
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <Button type="button" variant="heroOutline" size="pill" onClick={() => setStep(1)} disabled={!!cBusy}>Back</Button>
-                  <Button type="button" variant="hero" size="pill" onClick={submitChecklist} disabled={!!cBusy}>
+                  <Button
+                    type="button"
+                    variant="heroOutline"
+                    size="pill"
+                    onClick={() => setStep(1)}
+                    disabled={!!cBusy}
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="hero"
+                    size="pill"
+                    onClick={submitChecklist}
+                    disabled={!!cBusy}
+                  >
                     {cBusy ? (
                       <>
                         <Loader2 className="animate-spin" /> {cBusy}
@@ -296,7 +362,9 @@ function ResumePage() {
                 <CompanyMatches matches={analysis.companyMatches} />
 
                 <h4 className="mt-6 text-[19px] font-bold">Resume help for you</h4>
-                <p className="mb-3 text-muted-foreground">Based on your answers: {exp} · {prev}</p>
+                <p className="mb-3 text-muted-foreground">
+                  Based on your answers: {exp} · {prev}
+                </p>
                 <div className="grid gap-5 md:grid-cols-2">
                   <Panel className="mb-0">
                     <h4 className="mb-2 font-bold">🎯 For your experience level</h4>
@@ -319,7 +387,9 @@ function ResumePage() {
                     key={checklistText}
                     missingDetails={analysis.missingDetails}
                     busy={aBusy}
-                    onSubmit={(details) => runImprove(checklistText, prev.trim() || null, exp || null, details)}
+                    onSubmit={(details) =>
+                      runImprove(checklistText, prev.trim() || null, exp || null, details)
+                    }
                   />
                 </div>
                 <div className="mt-4 flex flex-wrap gap-3">
@@ -353,11 +423,19 @@ function ResumePage() {
           <Panel>
             <h3 className="mb-1.5 text-2xl font-bold">Improve your resume with AI</h3>
             <p className="mb-5 text-muted-foreground">
-              Upload your resume or paste the text and add the job you want. We'll show concise feedback, best company
-              matches, ask for any missing details, then write an improved version you can download.
+              Upload your resume or paste the text and add the job you want. We'll show concise
+              feedback, best company matches, ask for any missing details, then write an improved
+              version you can download.
             </p>
-            <ResumeInput value={aSource} onChange={setASource} uploadLabel="Upload your resume" pasteLabel="Resume text" />
-            <label htmlFor="job" className="field-label">Target job title</label>
+            <ResumeInput
+              value={aSource}
+              onChange={setASource}
+              uploadLabel="Upload your resume"
+              pasteLabel="Resume text"
+            />
+            <label htmlFor="job" className="field-label">
+              Target job title
+            </label>
             <input
               id="job"
               className="field"
@@ -411,7 +489,9 @@ function ResumePage() {
                     key={aText}
                     missingDetails={aAnalysis.missingDetails}
                     busy={aBusy}
-                    onSubmit={(details) => runImprove(aText, job.trim() || prev.trim() || null, exp || null, details)}
+                    onSubmit={(details) =>
+                      runImprove(aText, job.trim() || prev.trim() || null, exp || null, details)
+                    }
                   />
                 </div>
               </div>
@@ -445,7 +525,8 @@ function ResumePage() {
                     <div>
                       <b className="text-lg">Resume score: {improved.score}/100</b>
                       <p className="text-muted-foreground">
-                        {improved.words} words{improved.target ? ` · Target: ${improved.target}` : ""}
+                        {improved.words} words
+                        {improved.target ? ` · Target: ${improved.target}` : ""}
                       </p>
                     </div>
                   </div>
@@ -461,7 +542,9 @@ function ResumePage() {
                   <pre className="resume-out">{improved.rewrittenResume}</pre>
                 </div>
               ) : (
-                <p className="text-muted-foreground">Your score, feedback and rewritten resume will appear here.</p>
+                <p className="text-muted-foreground">
+                  Your score, feedback and rewritten resume will appear here.
+                </p>
               )}
             </Panel>
           </div>

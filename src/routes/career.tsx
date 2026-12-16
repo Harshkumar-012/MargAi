@@ -1,3 +1,5 @@
+import { redirect } from "@tanstack/react-router";
+import { checkVerifiedUser } from "@/lib/auth.functions";
 import { createFileRoute } from "@tanstack/react-router";
 import { Loader2, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
@@ -20,7 +22,16 @@ import {
 } from "@/lib/coach.shared";
 import { readResumeFile } from "@/lib/resume-file";
 
+
 export const Route = createFileRoute("/career")({
+  beforeLoad: async () => {
+    try {
+      await checkVerifiedUser();
+    } catch {
+      throw redirect({ to: "/login" });
+    }
+  },
+
   head: () => ({
     meta: [
       { title: "Career Guidance | MargAi" },
@@ -30,13 +41,17 @@ export const Route = createFileRoute("/career")({
           "Get a personalised AI career plan or upload your resume for a tailored career roadmap, company matches, and recommendations.",
       },
       { property: "og:title", content: "Career Guidance | MargAi" },
-      { property: "og:description", content: "A personalised AI career plan and resume-based roadmap matched to your profile." },
+      {
+        property: "og:description",
+        content: "A personalised AI career plan and resume-based roadmap matched to your profile.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: CareerPage,
 });
+
 
 type Plan = Awaited<ReturnType<typeof careerGuidance>>;
 type ResumeCareerPlan = Awaited<ReturnType<typeof careerGuidanceFromResume>>;
@@ -83,7 +98,9 @@ function CareerPage() {
       const allSkills = addSkills(skills, skillDraft);
       setSkills(allSkills);
       setSkillDraft("");
-      const result = await careerGuidance({ data: { field, level, skills: allSkills, goal: goal.trim() || null } });
+      const result = await careerGuidance({
+        data: { field, level, skills: allSkills, goal: goal.trim() || null },
+      });
       setPlan(result);
       setPlanFor(field);
       setPlanSkills(allSkills);
@@ -102,7 +119,9 @@ function CareerPage() {
         text = rSource.text.trim();
       } else {
         if (!rSource.file) {
-          toast.error("Please choose a PDF or DOCX resume to upload, or switch to the text option.");
+          toast.error(
+            "Please choose a PDF or DOCX resume to upload, or switch to the text option.",
+          );
           return;
         }
         text = await readResumeFile(rSource.file);
@@ -123,19 +142,34 @@ function CareerPage() {
 
   return (
     <div className="page-enter">
-      <PageHead title="Career Guidance">Plan your next move with guidance matched to your field and level.</PageHead>
+      <PageHead title="Career Guidance">
+        Plan your next move with guidance matched to your field and level.
+      </PageHead>
       <section className="py-[70px]">
         <div className="wrap">
           {/* NEW: Upload Resume for Personalized Career Guidance */}
           <Panel>
-            <h3 className="mb-1.5 text-2xl font-bold">Upload Resume for Personalized Career Guidance</h3>
+            <h3 className="mb-1.5 text-2xl font-bold">
+              Upload Resume for Personalized Career Guidance
+            </h3>
             <p className="mb-5 text-muted-foreground">
-              Upload your resume (PDF/DOCX) or paste it to get a personalized career roadmap, matching companies, and
-              tailored recommendations.
+              Upload your resume (PDF/DOCX) or paste it to get a personalized career roadmap,
+              matching companies, and tailored recommendations.
             </p>
-            <ResumeInput value={rSource} onChange={setRSource} uploadLabel="Upload Resume (PDF/DOCX)" pasteLabel="Paste Resume Text" />
+            <ResumeInput
+              value={rSource}
+              onChange={setRSource}
+              uploadLabel="Upload Resume (PDF/DOCX)"
+              pasteLabel="Paste Resume Text"
+            />
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button type="button" variant="hero" size="pill" onClick={submitResumeCareer} disabled={!!rBusy}>
+              <Button
+                type="button"
+                variant="hero"
+                size="pill"
+                onClick={submitResumeCareer}
+                disabled={!!rBusy}
+              >
                 {rBusy ? (
                   <>
                     <Loader2 className="animate-spin" /> {rBusy}
@@ -162,9 +196,17 @@ function CareerPage() {
             </div>
 
             {rPlan && (
-              <div className={rBusy ? "mt-8 border-t border-border pt-6 opacity-50 transition-opacity" : "mt-8 border-t border-border pt-6 transition-opacity"}>
+              <div
+                className={
+                  rBusy
+                    ? "mt-8 border-t border-border pt-6 opacity-50 transition-opacity"
+                    : "mt-8 border-t border-border pt-6 transition-opacity"
+                }
+              >
                 <div className="mb-6 rounded-2xl border border-border bg-soft p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">Current Skill Level</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                    Current Skill Level
+                  </p>
                   <h4 className="mt-1 text-xl font-bold">{rPlan.currentSkillLevel}</h4>
                   <p className="mt-2 text-muted-foreground">{rPlan.summary}</p>
                 </div>
@@ -205,7 +247,10 @@ function CareerPage() {
                     <h5 className="mb-2 font-bold">💻 Technologies & languages to learn</h5>
                     <div className="flex flex-wrap gap-2">
                       {rPlan.roadmap.technologiesToLearn.map((t) => (
-                        <span key={t} className="rounded-full border border-border bg-surface px-3 py-1 text-sm font-medium">
+                        <span
+                          key={t}
+                          className="rounded-full border border-border bg-surface px-3 py-1 text-sm font-medium"
+                        >
                           {t}
                         </span>
                       ))}
@@ -218,7 +263,9 @@ function CareerPage() {
                   <ol className="space-y-3">
                     {rPlan.roadmap.learningSteps.map((s, idx) => (
                       <li key={idx} className="rounded-xl border border-border bg-surface p-3.5">
-                        <span className="text-xs font-bold uppercase tracking-wide text-primary">{s.step}</span>
+                        <span className="text-xs font-bold uppercase tracking-wide text-primary">
+                          {s.step}
+                        </span>
                         <p className="font-semibold">{s.title}</p>
                         <p className="text-sm text-muted-foreground">{s.details}</p>
                       </li>
@@ -247,7 +294,9 @@ function CareerPage() {
                 {/* C. Career Recommendations */}
                 <h4 className="mt-8 mb-4 text-xl font-bold">Personalized Career Recommendations</h4>
                 <div className="mb-5 rounded-2xl border border-border bg-soft p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">Best Career Path</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                    Best Career Path
+                  </p>
                   <p className="mt-1 font-medium">{rPlan.recommendations.bestCareerPath}</p>
                 </div>
                 <div className="grid gap-5 md:grid-cols-2">
@@ -265,9 +314,13 @@ function CareerPage() {
                   </Panel>
                   <Panel className="mb-0">
                     <h5 className="mb-2 font-bold">📅 Short-term & long-term goals</h5>
-                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Short-term</p>
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Short-term
+                    </p>
                     <BulletList items={rPlan.recommendations.shortTermGoals} />
-                    <p className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Long-term</p>
+                    <p className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Long-term
+                    </p>
                     <BulletList items={rPlan.recommendations.longTermGoals} />
                   </Panel>
                 </div>
@@ -281,16 +334,30 @@ function CareerPage() {
             <form onSubmit={submit}>
               <div className="grid gap-5 md:grid-cols-2">
                 <div>
-                  <label htmlFor="gfield" className="field-label">Your field</label>
-                  <select id="gfield" className="field" value={field} onChange={(e) => setField(e.target.value as CareerField)}>
+                  <label htmlFor="gfield" className="field-label">
+                    Your field
+                  </label>
+                  <select
+                    id="gfield"
+                    className="field"
+                    value={field}
+                    onChange={(e) => setField(e.target.value as CareerField)}
+                  >
                     {CAREER_FIELDS.map((f) => (
                       <option key={f}>{f}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="glevel" className="field-label">Your level</label>
-                  <select id="glevel" className="field" value={level} onChange={(e) => setLevel(e.target.value as ExperienceLevel)}>
+                  <label htmlFor="glevel" className="field-label">
+                    Your level
+                  </label>
+                  <select
+                    id="glevel"
+                    className="field"
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value as ExperienceLevel)}
+                  >
                     {EXPERIENCE_LEVELS.map((l) => (
                       <option key={l}>{l}</option>
                     ))}
@@ -298,7 +365,10 @@ function CareerPage() {
                 </div>
               </div>
               <label htmlFor="gskills" className="field-label">
-                Your key skills <span className="font-normal text-muted-foreground">(press Enter after each skill)</span>
+                Your key skills{" "}
+                <span className="font-normal text-muted-foreground">
+                  (press Enter after each skill)
+                </span>
               </label>
               <div className="field flex min-h-[52px] flex-wrap items-center gap-2 focus-within:border-primary">
                 {skills.map((s) => (
@@ -322,7 +392,9 @@ function CareerPage() {
                   onChange={(e) => setSkillDraft(e.target.value)}
                   onKeyDown={onSkillKey}
                   onBlur={commitSkill}
-                  placeholder={skills.length ? "Add another skill" : "e.g. Excel, Python, Communication"}
+                  placeholder={
+                    skills.length ? "Add another skill" : "e.g. Excel, Python, Communication"
+                  }
                 />
                 {skillDraft.trim() && (
                   <Button type="button" variant="chip" size="sm" onClick={commitSkill}>
@@ -359,13 +431,17 @@ function CareerPage() {
 
           {plan && (
             <div className={busy ? "opacity-50 transition-opacity" : "transition-opacity"}>
-              <p className="mb-6 rounded-2xl border border-border bg-soft p-5 text-lg">{plan.summary}</p>
+              <p className="mb-6 rounded-2xl border border-border bg-soft p-5 text-lg">
+                {plan.summary}
+              </p>
               {plan.strengths.length > 0 && (
                 <Panel>
                   <h4 className="mb-2 text-[19px] font-bold">💪 How your skills help you</h4>
                   <div className="mb-3 flex flex-wrap gap-2">
                     {planSkills.map((s) => (
-                      <span key={s} className="skill-tag">{s}</span>
+                      <span key={s} className="skill-tag">
+                        {s}
+                      </span>
                     ))}
                   </div>
                   <BulletList items={plan.strengths} />
@@ -394,10 +470,15 @@ function CareerPage() {
               </div>
               {plan.skills.length > 0 && (
                 <Panel className="mt-6">
-                  <h4 className="mb-3 text-[19px] font-bold">🧠 {planSkills.length ? "New skills worth learning" : "Skills worth learning"}</h4>
+                  <h4 className="mb-3 text-[19px] font-bold">
+                    🧠 {planSkills.length ? "New skills worth learning" : "Skills worth learning"}
+                  </h4>
                   <div className="flex flex-wrap gap-2">
                     {plan.skills.map((s) => (
-                      <span key={s} className="rounded-full border border-border bg-surface px-3.5 py-1.5 font-medium">
+                      <span
+                        key={s}
+                        className="rounded-full border border-border bg-surface px-3.5 py-1.5 font-medium"
+                      >
                         {s}
                       </span>
                     ))}

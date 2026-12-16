@@ -56,11 +56,16 @@ describe("addSkills", () => {
 describe("collectDetails", () => {
   it("sends only the filled-in boxes the user was shown", () => {
     expect(
-      collectDetails({ skills: "  Python, SQL ", projects: "   ", education: "B.Com 2025" }, ["skills", "projects"]),
+      collectDetails({ skills: "  Python, SQL ", projects: "   ", education: "B.Com 2025" }, [
+        "skills",
+        "projects",
+      ]),
     ).toEqual([{ field: "skills", text: "Python, SQL" }]);
   });
   it("caps each detail at the size limit", () => {
-    const [d] = collectDetails({ achievements: "a".repeat(MAX_DETAIL_CHARS + 50) }, ["achievements"]);
+    const [d] = collectDetails({ achievements: "a".repeat(MAX_DETAIL_CHARS + 50) }, [
+      "achievements",
+    ]);
     expect(d?.text).toHaveLength(MAX_DETAIL_CHARS);
   });
 });

@@ -7,9 +7,16 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "MargAi — Build a stronger resume" },
-      { name: "description", content: "Get AI resume reviews, a rewritten resume you can download, and career advice matched to your field and level." },
+      {
+        name: "description",
+        content:
+          "Get AI resume reviews, a rewritten resume you can download, and career advice matched to your field and level.",
+      },
       { property: "og:title", content: "MargAi — Build a stronger resume" },
-      { property: "og:description", content: "AI resume reviews, rewrites and career advice to land your dream job." },
+      {
+        property: "og:description",
+        content: "AI resume reviews, rewrites and career advice to land your dream job.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -18,9 +25,24 @@ export const Route = createFileRoute("/")({
 });
 
 const FEATURES = [
-  { to: "/career", icon: "📈", title: "Expert career advice", text: "Plan your next move with guidance matched to your field and level." },
-  { to: "/resume", icon: "📄", title: "Resume optimization", text: "Fix wording, structure and keywords so recruiters read to the end." },
-  { to: "/about", icon: "🏆", title: "Achieve your goal", text: "Track progress from first draft to signed offer." },
+  {
+    to: "/career",
+    icon: "📈",
+    title: "Expert career advice",
+    text: "Plan your next move with guidance matched to your field and level.",
+  },
+  {
+    to: "/resume",
+    icon: "📄",
+    title: "Resume optimization",
+    text: "Fix wording, structure and keywords so recruiters read to the end.",
+  },
+  {
+    to: "/about",
+    icon: "🏆",
+    title: "Achieve your goal",
+    text: "Track progress from first draft to signed offer.",
+  },
 ] as const;
 
 function DeskIllustration() {
@@ -66,7 +88,8 @@ function Home() {
               Build a Stronger Resume. <span className="text-primary">Grow</span> Your Career.
             </h1>
             <p className="mt-6 mb-8 max-w-[560px] text-[22px] text-muted-foreground">
-              Get expert guidance, personalized resume reviews, and career advice to land your dream job.
+              Get expert guidance, personalized resume reviews, and career advice to land your dream
+              job.
             </p>
             <div className="flex flex-wrap gap-4">
               <Button asChild variant="hero" size="xl">
@@ -101,15 +124,28 @@ function Home() {
 
       <section className="py-[70px]">
         <div className="wrap">
-          <h2 className="mb-3 text-[clamp(28px,3.6vw,42px)] font-extrabold tracking-tight">Improve your resume in two steps</h2>
+          <h2 className="mb-3 text-[clamp(28px,3.6vw,42px)] font-extrabold tracking-tight">
+            Improve your resume in two steps
+          </h2>
           <p className="mb-9 text-lg text-muted-foreground">Simple, fast and clear.</p>
           <div className="grid gap-5 md:grid-cols-2">
             {[
-              ["Upload or paste your resume", "Our AI checks clarity, impact and how well it fits the role you want."],
-              ["Apply the fixes", "See each suggestion, get a rewritten version and download it as PDF or text."],
+              [
+                "Upload or paste your resume",
+                "Our AI checks clarity, impact and how well it fits the role you want.",
+              ],
+              [
+                "Apply the fixes",
+                "See each suggestion, get a rewritten version and download it as PDF or text.",
+              ],
             ].map(([title, text], i) => (
-              <div key={title} className="flex gap-4 rounded-[18px] border border-border bg-card p-6">
-                <b className="grid size-[42px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">{i + 1}</b>
+              <div
+                key={title}
+                className="flex gap-4 rounded-[18px] border border-border bg-card p-6"
+              >
+                <b className="grid size-[42px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                  {i + 1}
+                </b>
                 <div>
                   <h4 className="text-lg font-bold">{title}</h4>
                   <p className="text-muted-foreground">{text}</p>
@@ -121,15 +157,19 @@ function Home() {
       </section>
 
       <section className="bg-band px-5 py-[70px] text-center text-primary-foreground">
-        <h2 className="mb-3 text-[clamp(26px,3.4vw,40px)] font-extrabold">Your next role starts with a better resume</h2>
+        <h2 className="mb-3 text-[clamp(26px,3.4vw,40px)] font-extrabold">
+          Your next role starts with a better resume
+        </h2>
         <p className="mx-auto mb-7 max-w-[640px] text-lg opacity-90">
-          MargAi brings career advice and resume feedback together so you always know what to do next.
+          MargAi brings career advice and resume feedback together so you always know what to do
+          next.
         </p>
         <Button asChild variant="heroInverse" size="xl">
           <Link to="/resume">
             Get started <ArrowRight />
           </Link>
         </Button>
+        
       </section>
     </div>
   );

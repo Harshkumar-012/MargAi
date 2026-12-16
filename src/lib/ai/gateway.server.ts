@@ -1,31 +1,80 @@
-import { GatewayError, streamResponse, type ResponsesInputItem } from "@lovable.dev/ai-gateway";
+
+import { GoogleGenAI } from "@google/genai";
 import type { ZodType } from "zod";
 
-export const COACH_MODEL = "openai/gpt-6.1-sol" as const;
+export const COACH_MODEL = "gemini-3.5-flash-lite" as const;
 
-export function friendlyGatewayError(err: unknown): Error {
-  if (err instanceof GatewayError) {
-    if (err.code === "payment_required") {
-      return new Error("AI credits are currently exhausted. Please top up credits and try again.");
-    }
-    if (err.code === "rate_limit") {
-      return new Error("The AI service is busy right now. Please wait a moment and try again.");
-    }
-    return new Error("The AI coach could not complete your request right now. Please try again.");
+const MAX_RETRIES = 3;
+const RETRY_DELAYS = [1000, 2000, 4000];
+
+function getGeminiClient() {
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is missing from the server environment.");
   }
-  return err instanceof Error ? err : new Error("Something went wrong. Please try again.");
+
+  return new GoogleGenAI({ apiKey });
 }
 
-async function collectStreamText(
-  stream: Awaited<ReturnType<typeof streamResponse<typeof COACH_MODEL>>>,
-): Promise<string> {
-  let out = "";
-  for await (const event of stream) {
-    if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
-      out += event.delta;
+function getErrorStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== "object") return undefined;
+
+  const error = err as {
+    status?: number;
+    code?: number | string;
+    message?: string;
+  };
+
+  if (typeof error.status === "number") return error.status;
+
+  if (typeof error.code === "number") return error.code;
+
+  const message = error.message ?? "";
+  const match = message.match(/\b(429|500|502|503|504)\b/);
+
+  return match ? Number(match[1]) : undefined;
+}
+
+function isRetryableError(err: unknown): boolean {
+  const status = getErrorStatus(err);
+  return [429, 500, 502, 503, 504].includes(status ?? 0);
+}
+
+async function generateWithRetry<T>(
+  operation: () => Promise<T>,
+): Promise<T> {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      return await operation();
+    } catch (err) {
+      if (attempt === MAX_RETRIES || !isRetryableError(err)) {
+        throw err;
+      }
+
+      const delay = RETRY_DELAYS[attempt];
+
+      console.warn(
+        `Gemini temporary error (${getErrorStatus(err)}). Retrying in ${
+          delay / 1000
+        } seconds. Attempt ${attempt + 1}/${MAX_RETRIES}.`,
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
-  return out.trim();
+
+  throw new Error("Gemini request failed after multiple retries.");
+}
+
+function handleGeminiError(err: unknown): Error {
+  console.error("GEMINI API ERROR:", err);
+
+  if (err instanceof Error) {
+    return new Error(err.message);
+  }
+
+  return new Error("Gemini could not complete your request. Please try again.");
 }
 
 export async function runStructuredJson<T>({
@@ -42,24 +91,31 @@ export async function runStructuredJson<T>({
   validator: ZodType<T>;
 }): Promise<T> {
   try {
-    const stream = await streamResponse({
-      model: COACH_MODEL,
-      instructions,
-      input: prompt,
-      text: {
-        format: {
-          type: "json_schema",
-          name,
-          strict: true,
-          schema: jsonSchema,
+    const ai = getGeminiClient();
+
+    const response = await generateWithRetry(() =>
+      ai.models.generateContent({
+        model: COACH_MODEL,
+        contents: prompt,
+        config: {
+          systemInstruction: instructions,
+          responseMimeType: "application/json",
+          responseJsonSchema: jsonSchema,
         },
-      },
-    });
-    const raw = await collectStreamText(stream);
-    if (!raw) throw new Error("The AI returned an empty response. Please try again.");
-    return validator.parse(JSON.parse(raw));
+      }),
+    );
+
+    const raw = response.text;
+
+    if (!raw) {
+      throw new Error(`Gemini returned an empty response for ${name}.`);
+    }
+
+    const parsed = JSON.parse(raw);
+
+    return validator.parse(parsed);
   } catch (err) {
-    throw friendlyGatewayError(err);
+    throw handleGeminiError(err);
   }
 }
 
@@ -72,32 +128,39 @@ export async function extractTextFromFile({
   mimeType: "application/pdf" | "image/png" | "image/jpeg" | "image/webp";
   base64: string;
 }): Promise<string> {
-  const dataUrl = `data:${mimeType};base64,${base64}`;
-  const contentPart =
-    mimeType === "application/pdf"
-      ? ({ type: "input_file", filename: fileName, file_data: dataUrl } as const)
-      : ({ type: "input_image", image_url: dataUrl, detail: "auto" } as const);
-
-  const input: ResponsesInputItem[] = [
-    {
-      role: "user",
-      content: [
-        {
-          type: "input_text",
-          text: "Extract all readable resume text from this file verbatim. Preserve headings and bullet points as plain text. Return only the extracted resume text with no commentary.",
-        },
-        contentPart,
-      ],
-    },
-  ];
-
   try {
-    const stream = await streamResponse({
-      model: COACH_MODEL,
-      input,
-    });
-    return await collectStreamText(stream);
+    const ai = getGeminiClient();
+
+    const response = await generateWithRetry(() =>
+      ai.models.generateContent({
+        model: COACH_MODEL,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: `Extract all readable resume text from the file "${fileName}" verbatim. Preserve headings and bullet points as plain text. Return only the extracted resume text with no commentary.`,
+              },
+              {
+                inlineData: {
+                  mimeType,
+                  data: base64,
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const text = response.text?.trim();
+
+    if (!text) {
+      throw new Error("Gemini could not extract text from this file.");
+    }
+
+    return text;
   } catch (err) {
-    throw friendlyGatewayError(err);
+    throw handleGeminiError(err);
   }
 }

@@ -1,3 +1,10 @@
+import {
+  saveResumeAnalysis,
+  saveImprovedResume,
+} from "./db/resume.repository";
+
+import { saveCareerGuidance } from "./db/career.repository";
+import { requireVerifiedUser } from "./supabase/auth.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -29,7 +36,10 @@ const companyMatchJsonSchema = {
   required: ["name", "domain", "matchPercentage", "suitableRoles", "reason", "missingSkills"],
   properties: {
     name: { type: "string" },
-    domain: { type: "string", description: "Company website domain like google.com or infosys.com" },
+    domain: {
+      type: "string",
+      description: "Company website domain like google.com or infosys.com",
+    },
     matchPercentage: { type: "number" },
     suitableRoles: { type: "array", items: { type: "string" } },
     reason: { type: "string" },
@@ -48,6 +58,7 @@ const extractInput = z.object({
 export const extractResumeText = createServerFn({ method: "POST" })
   .inputValidator(extractInput)
   .handler(async ({ data }) => {
+    await requireVerifiedUser();
     const { extractTextFromFile } = await import("./ai/gateway.server");
     const text = await extractTextFromFile(data);
     return { text };
@@ -87,13 +98,29 @@ const analyzeResultSchema = z.object({
 const analyzeJsonSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["score", "review", "companyMatches", "levelTips", "roleTips", "keywords", "missingDetails"],
+  required: [
+    "score",
+    "review",
+    "companyMatches",
+    "levelTips",
+    "roleTips",
+    "keywords",
+    "missingDetails",
+  ],
   properties: {
     score: { type: "number" },
     review: {
       type: "object",
       additionalProperties: false,
-      required: ["mistakes", "improvements", "suggestions", "missingSkills", "missing", "weak", "good"],
+      required: [
+        "mistakes",
+        "improvements",
+        "suggestions",
+        "missingSkills",
+        "missing",
+        "weak",
+        "good",
+      ],
       properties: {
         mistakes: { type: "array", items: { type: "string" } },
         improvements: { type: "array", items: { type: "string" } },
@@ -126,6 +153,7 @@ const analyzeJsonSchema = {
 export const analyzeResume = createServerFn({ method: "POST" })
   .inputValidator(analyzeInput)
   .handler(async ({ data }) => {
+    const user = await requireVerifiedUser();
     const { runStructuredJson } = await import("./ai/gateway.server");
     const instructions = [
       "You are MargAi, a concise, practical AI resume analyst and career coach.",
@@ -153,14 +181,27 @@ export const analyzeResume = createServerFn({ method: "POST" })
       validator: analyzeResultSchema,
     });
 
-    return {
-      ...raw,
-      score: clampScore(raw.score),
-      words: countWords(data.resumeText),
-      companyMatches: raw.companyMatches
-        .map((c) => ({ ...c, matchPercentage: clampScore(c.matchPercentage) }))
-        .sort((a, b) => b.matchPercentage - a.matchPercentage),
-    };
+    const result = {
+  ...raw,
+  score: clampScore(raw.score),
+  words: countWords(data.resumeText),
+  companyMatches: raw.companyMatches
+    .map((c) => ({
+      ...c,
+      matchPercentage: clampScore(c.matchPercentage),
+    }))
+    .sort((a, b) => b.matchPercentage - a.matchPercentage),
+};
+
+await saveResumeAnalysis(
+  user.id,
+  data.resumeText,
+  result.score,
+  result.review,
+  result.companyMatches,
+);
+
+return result;
   });
 
 /* ---------- 3. Rewrite / improve resume ---------- */
@@ -215,6 +256,7 @@ const improveJsonSchema = {
 export const improveResume = createServerFn({ method: "POST" })
   .inputValidator(improveInput)
   .handler(async ({ data }) => {
+   const user = await requireVerifiedUser();
     const { runStructuredJson } = await import("./ai/gateway.server");
     const extraBlock = data.extraDetails?.length
       ? `Additional true details provided by the candidate:\n${data.extraDetails.map((d) => `- ${d.field}: ${d.text}`).join("\n")}`
@@ -239,11 +281,18 @@ export const improveResume = createServerFn({ method: "POST" })
       validator: improveResultSchema,
     });
 
-    return {
-      ...raw,
-      score: clampScore(raw.score),
-      words: countWords(raw.rewrittenResume),
-    };
+    const result = {
+  ...raw,
+  score: clampScore(raw.score),
+  words: countWords(raw.rewrittenResume),
+};
+
+await saveImprovedResume(
+  user.id,
+  result.rewrittenResume,
+);
+
+return result;
   });
 
 /* ---------- 4. Career guidance by field & level ---------- */
@@ -289,24 +338,31 @@ const careerJsonSchema = {
 export const careerGuidance = createServerFn({ method: "POST" })
   .inputValidator(careerInput)
   .handler(async ({ data }) => {
+    const user = await requireVerifiedUser();
     const { runStructuredJson } = await import("./ai/gateway.server");
     const prompt = [
       `Field: ${data.field}`,
       `Experience level: ${data.level}`,
-      data.skills.length ? `Current skills: ${data.skills.join(", ")}` : "Current skills: none listed",
+      data.skills.length
+        ? `Current skills: ${data.skills.join(", ")}`
+        : "Current skills: none listed",
       data.goal ? `Goal: ${data.goal}` : null,
     ]
       .filter(Boolean)
       .join("\n");
 
-    return runStructuredJson({
-      name: "career_guidance_plan",
-      instructions:
-        "You are MargAi, a clear, encouraging career coach. Create a concise, practical career plan tailored to the user's field, level, skills, and goal. Keep every point short and actionable.",
-      prompt,
-      jsonSchema: careerJsonSchema,
-      validator: careerResultSchema,
-    });
+    const result = await runStructuredJson({
+  name: "career_guidance_plan",
+  instructions:
+    "You are MargAi, a clear, encouraging career coach. Create a concise, practical career plan tailored to the user's field, level, skills, and goal. Keep every point short and actionable.",
+  prompt,
+  jsonSchema: careerJsonSchema,
+  validator: careerResultSchema,
+});
+
+await saveCareerGuidance(user.id, result);
+
+return result;
   });
 
 /* ---------- 5. Personalized career guidance from uploaded resume ---------- */
@@ -422,6 +478,7 @@ const resumeCareerJsonSchema = {
 export const careerGuidanceFromResume = createServerFn({ method: "POST" })
   .inputValidator(resumeCareerInput)
   .handler(async ({ data }) => {
+    const user = await requireVerifiedUser();
     const { runStructuredJson } = await import("./ai/gateway.server");
     const raw = await runStructuredJson({
       name: "resume_career_guidance",
@@ -436,10 +493,14 @@ export const careerGuidanceFromResume = createServerFn({ method: "POST" })
       validator: resumeCareerResultSchema,
     });
 
-    return {
-      ...raw,
-      companyMatches: raw.companyMatches
-        .map((c) => ({ ...c, matchPercentage: clampScore(c.matchPercentage) }))
-        .sort((a, b) => b.matchPercentage - a.matchPercentage),
-    };
+    const result = {
+  ...raw,
+  companyMatches: raw.companyMatches
+    .map((c) => ({ ...c, matchPercentage: clampScore(c.matchPercentage) }))
+    .sort((a, b) => b.matchPercentage - a.matchPercentage),
+};
+
+await saveCareerGuidance(user.id, result);
+
+return result;
   });

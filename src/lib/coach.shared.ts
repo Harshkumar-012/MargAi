@@ -1,6 +1,11 @@
 // Client-safe constants and helpers shared by the pages and the server functions.
 
-export const EXPERIENCE_LEVELS = ["Student or fresher", "1–3 years", "4–8 years", "9+ years"] as const;
+export const EXPERIENCE_LEVELS = [
+  "Student or fresher",
+  "1–3 years",
+  "4–8 years",
+  "9+ years",
+] as const;
 export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
 
 export const FRESHER_LEVEL: ExperienceLevel = "Student or fresher";
@@ -116,19 +121,28 @@ export type DetailKey = (typeof DETAIL_KEYS)[number];
 export const DETAIL_FIELDS: Record<DetailKey, { label: string; placeholder: string }> = {
   summary: {
     label: "Professional summary",
-    placeholder: "e.g. Final-year B.Tech student passionate about building web apps, looking for a developer role.",
+    placeholder:
+      "e.g. Final-year B.Tech student passionate about building web apps, looking for a developer role.",
   },
   skills: { label: "Skills", placeholder: "e.g. Python, SQL, Excel, Communication, Teamwork" },
   experience: {
     label: "Work experience",
-    placeholder: "e.g. Sales Intern, ABC Pvt Ltd, Jun–Aug 2025 — handled 40+ customer calls a day, closed 12 deals.",
+    placeholder:
+      "e.g. Sales Intern, ABC Pvt Ltd, Jun–Aug 2025 — handled 40+ customer calls a day, closed 12 deals.",
   },
   projects: {
     label: "Projects",
-    placeholder: "e.g. Expense Tracker app (React, Firebase) — used by 200 students, cut tracking time by half.",
+    placeholder:
+      "e.g. Expense Tracker app (React, Firebase) — used by 200 students, cut tracking time by half.",
   },
-  education: { label: "Education", placeholder: "e.g. B.Com, Delhi University, 2022–2025, 8.1 CGPA" },
-  certifications: { label: "Certifications", placeholder: "e.g. Google Data Analytics Certificate (Coursera), 2025" },
+  education: {
+    label: "Education",
+    placeholder: "e.g. B.Com, Delhi University, 2022–2025, 8.1 CGPA",
+  },
+  certifications: {
+    label: "Certifications",
+    placeholder: "e.g. Google Data Analytics Certificate (Coursera), 2025",
+  },
   achievements: {
     label: "Achievements",
     placeholder: "e.g. Won 1st place in college hackathon; Employee of the Month, March 2025",
@@ -143,7 +157,10 @@ export interface ExtraDetail {
 }
 
 /** Keeps only the details the user actually filled in for the boxes shown, trimmed and size-limited. */
-export function collectDetails(values: Partial<Record<DetailKey, string>>, shown: DetailKey[]): ExtraDetail[] {
+export function collectDetails(
+  values: Partial<Record<DetailKey, string>>,
+  shown: DetailKey[],
+): ExtraDetail[] {
   const out: ExtraDetail[] = [];
   for (const field of DETAIL_KEYS) {
     if (!shown.includes(field)) continue;

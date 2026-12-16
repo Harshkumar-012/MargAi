@@ -75,7 +75,11 @@ export function ResumeInput({
             <FileUp className="mx-auto mb-2 size-8 text-primary" aria-hidden="true" />
             <b className="text-primary">Click to browse</b> or drop your resume here
             <br />
-            <small>{value.file ? `✔ ${value.file.name} selected` : "TXT, PDF, DOCX, PNG or JPG · up to 6 MB"}</small>
+            <small>
+              {value.file
+                ? `✔ ${value.file.name} selected`
+                : "TXT, PDF, DOCX, PNG or JPG · up to 6 MB"}
+            </small>
           </label>
           <input
             id={id}

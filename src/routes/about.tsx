@@ -8,7 +8,11 @@ export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
       { title: "About | MargAi" },
-      { name: "description", content: "MargAi brings AI career advice and resume feedback together so you always know what to do next." },
+      {
+        name: "description",
+        content:
+          "MargAi brings AI career advice and resume feedback together so you always know what to do next.",
+      },
       { property: "og:title", content: "About MargAi" },
       { property: "og:description", content: "AI career advice and resume feedback in one place." },
       { property: "og:type", content: "website" },
@@ -22,7 +26,10 @@ const CARDS = [
   ["📈 Expert career advice", "Plan your next move with guidance matched to your field and level."],
   ["📄 Resume optimization", "Fix wording, structure and keywords so recruiters read to the end."],
   ["🏆 Achieve your goal", "Track progress from first draft to signed offer."],
-  ["🔒 Private by design", "No account needed. Your resume is only used to create your feedback and is never stored."],
+  [
+    "🔒 Private by design",
+    "No account needed. Your resume is only used to create your feedback and is never stored.",
+  ],
 ] as const;
 
 function About() {

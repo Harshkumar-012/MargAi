@@ -6,7 +6,10 @@ import { cn } from "@/lib/utils";
 
 function CompanyLogo({ name, domain }: { name: string; domain: string }) {
   const [failed, setFailed] = useState(false);
-  const cleanDomain = domain.replace(/^https?:\/\//, "").replace(/\/.*$/, "").trim();
+  const cleanDomain = domain
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .trim();
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -76,17 +79,30 @@ export function CompanyMatches({
                   <CompanyLogo name={company.name} domain={company.domain} />
                   <div>
                     <h5 className="text-base font-bold leading-tight">{company.name}</h5>
-                    {company.domain ? <span className="text-xs text-muted-foreground">{company.domain}</span> : null}
+                    {company.domain ? (
+                      <span className="text-xs text-muted-foreground">{company.domain}</span>
+                    ) : null}
                   </div>
                 </div>
-                <span className={cn("text-lg font-extrabold tabular-nums", matchTone(company.matchPercentage))}>
+                <span
+                  className={cn(
+                    "text-lg font-extrabold tabular-nums",
+                    matchTone(company.matchPercentage),
+                  )}
+                >
                   {company.matchPercentage}%
                 </span>
               </div>
 
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-soft" aria-hidden="true">
+              <div
+                className="mt-3 h-2 w-full overflow-hidden rounded-full bg-soft"
+                aria-hidden="true"
+              >
                 <div
-                  className={cn("h-full rounded-full transition-all", barTone(company.matchPercentage))}
+                  className={cn(
+                    "h-full rounded-full transition-all",
+                    barTone(company.matchPercentage),
+                  )}
                   style={{ width: `${Math.max(5, Math.min(100, company.matchPercentage))}%` }}
                 />
               </div>
@@ -136,8 +152,9 @@ export function CompanyMatches({
       <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         <span>
-          Match percentages are AI-generated estimates based on your skills, qualifications, experience, and typical role
-          requirements — not actual hiring probabilities or guaranteed selection chances.
+          Match percentages are AI-generated estimates based on your skills, qualifications,
+          experience, and typical role requirements — not actual hiring probabilities or guaranteed
+          selection chances.
         </span>
       </p>
     </div>

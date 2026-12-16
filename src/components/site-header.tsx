@@ -1,10 +1,12 @@
-import { Link } from "@tanstack/react-router";
+
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import logoAsset from "@/assets/margai_logo.png.asset.json";
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
 
 const NAV = [
   { to: "/", label: "Home" },
@@ -15,7 +17,11 @@ const NAV = [
 
 export function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-3 text-xl leading-tight font-extrabold" aria-label="MargAi home">
+    <Link
+      to="/"
+      className="flex items-center gap-3 text-xl leading-tight font-extrabold"
+      aria-label="MargAi home"
+    >
       <img src={logoAsset.url} alt="" aria-hidden="true" className="h-12 w-auto" />
       <span className="text-2xl tracking-tight">
         Marg<span className="text-primary">Ai</span>
@@ -26,10 +32,44 @@ export function Logo() {
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<{ id: string } | null>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const supabase = createClient();
+
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    const supabase = createClient();
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error("Logout failed:", error.message);
+      return;
+    }
+
+    setUser(null);
+    setOpen(false);
+    await navigate({ to: "/" });
+  };
+
   return (
     <header className="no-print sticky top-0 z-50 border-b border-border bg-card/90 backdrop-blur-md">
       <div className="wrap relative flex items-center justify-between gap-5 py-3.5">
         <Logo />
+
         <nav
           className={cn(
             "absolute top-full right-0 left-0 flex-col gap-1.5 border-b border-border bg-card p-3 lg:static lg:flex lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0",
@@ -47,12 +87,43 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+
+          {user ? (
+            <Button
+              variant="outline"
+              size="pill"
+              onClick={handleLogout}
+              className="lg:hidden"
+            >
+              Logout
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="pill" className="lg:hidden">
+              <Link to="/login" onClick={() => setOpen(false)}>
+                Login
+              </Link>
+            </Button>
+          )}
         </nav>
-        <Button asChild variant="hero" size="pill" className="hidden lg:inline-flex">
-          <Link to="/resume">
-            Get Started <ArrowRight />
-          </Link>
-        </Button>
+
+        <div className="hidden items-center gap-3 lg:flex">
+          {user ? (
+            <Button variant="outline" size="pill" onClick={handleLogout}>
+              Logout
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="pill">
+              <Link to="/login">Login</Link>
+            </Button>
+          )}
+
+          <Button asChild variant="hero" size="pill">
+            <Link to="/resume">
+              Get Started <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+
         <button
           type="button"
           className="text-foreground lg:hidden"

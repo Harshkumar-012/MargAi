@@ -17,7 +17,8 @@ function toBase64(buffer: ArrayBuffer): string {
 
 /** Reads resume text from an uploaded file. TXT/DOCX are read in the browser; PDF and images are read by the AI. */
 export async function readResumeFile(file: File): Promise<string> {
-  if (file.size > MAX_UPLOAD_BYTES) throw new Error("That file is larger than 6 MB. Try a smaller file or paste the text.");
+  if (file.size > MAX_UPLOAD_BYTES)
+    throw new Error("That file is larger than 6 MB. Try a smaller file or paste the text.");
   const name = file.name.toLowerCase();
 
   if (name.endsWith(".txt") || file.type === "text/plain") return (await file.text()).trim();
