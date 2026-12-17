@@ -220,6 +220,55 @@ const improveInput = z.object({
     .optional(),
 });
 
+
+const resumeDataSchema = z.object({
+  name: z.string(),
+  title: z.string(),
+  location: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  github: z.string(),
+  linkedin: z.string(),
+  summary: z.string(),
+
+  education: z.array(
+    z.object({
+      institution: z.string(),
+      degree: z.string(),
+      location: z.string(),
+      date: z.string(),
+      details: z.array(z.string()),
+    }),
+  ),
+
+  experience: z.array(
+    z.object({
+      company: z.string(),
+      role: z.string(),
+      date: z.string(),
+      bullets: z.array(z.string()),
+    }),
+  ),
+
+  projects: z.array(
+    z.object({
+      name: z.string(),
+      description: z.string(),
+      bullets: z.array(z.string()),
+    }),
+  ),
+
+  certifications: z.array(z.string()),
+  achievements: z.array(z.string()),
+
+  technicalSkills: z.array(
+    z.object({
+      category: z.string(),
+      skills: z.array(z.string()),
+    }),
+  ),
+});
+
 const improveResultSchema = z.object({
   score: z.number(),
   topFixes: z.array(
@@ -229,14 +278,107 @@ const improveResultSchema = z.object({
     }),
   ),
   rewrittenResume: z.string(),
+  resumeData: resumeDataSchema,
 });
+
+
+
+const resumeDataJsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "name", "title", "location", "email", "phone",
+    "github", "linkedin", "summary", "education",
+    "experience", "projects", "certifications",
+    "achievements", "technicalSkills",
+  ],
+  properties: {
+    name: { type: "string" },
+    title: { type: "string" },
+    location: { type: "string" },
+    email: { type: "string" },
+    phone: { type: "string" },
+    github: { type: "string" },
+    linkedin: { type: "string" },
+    summary: { type: "string" },
+
+    education: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["institution", "degree", "location", "date", "details"],
+        properties: {
+          institution: { type: "string" },
+          degree: { type: "string" },
+          location: { type: "string" },
+          date: { type: "string" },
+          details: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+
+    experience: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["company", "role", "date", "bullets"],
+        properties: {
+          company: { type: "string" },
+          role: { type: "string" },
+          date: { type: "string" },
+          bullets: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+
+    projects: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "description", "bullets"],
+        properties: {
+          name: { type: "string" },
+          description: { type: "string" },
+          bullets: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+
+    certifications: {
+      type: "array",
+      items: { type: "string" },
+    },
+
+    achievements: {
+      type: "array",
+      items: { type: "string" },
+    },
+
+    technicalSkills: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["category", "skills"],
+        properties: {
+          category: { type: "string" },
+          skills: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+  },
+};
 
 const improveJsonSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["score", "topFixes", "rewrittenResume"],
+  required: ["score", "topFixes", "rewrittenResume", "resumeData"],
   properties: {
     score: { type: "number" },
+
     topFixes: {
       type: "array",
       items: {
@@ -244,14 +386,20 @@ const improveJsonSchema = {
         additionalProperties: false,
         required: ["status", "message"],
         properties: {
-          status: { type: "string", enum: ["ok", "warn", "bad"] },
+          status: {
+            type: "string",
+            enum: ["ok", "warn", "bad"],
+          },
           message: { type: "string" },
         },
       },
     },
+
     rewrittenResume: { type: "string" },
+    resumeData: resumeDataJsonSchema,
   },
 };
+
 
 export const improveResume = createServerFn({ method: "POST" })
   .inputValidator(improveInput)
@@ -275,8 +423,7 @@ export const improveResume = createServerFn({ method: "POST" })
     const raw = await runStructuredJson({
       name: "resume_rewrite",
       instructions:
-        "You are MargAi, an expert resume writer. Rewrite the resume cleanly in ATS-friendly plain text using only truthful facts from the original resume and any additional details provided. Never invent fake employers, degrees, or metrics. Return an updated score (0–100), 4–6 concise topFixes, and the full rewrittenResume.",
-      prompt,
+      "You are MargAi, an expert resume writer. Improve the candidate's resume using only truthful facts from the original resume and additional details provided. Never invent employers, degrees, contact details, dates, skills, or achievements. Return an updated score (0–100), 4–6 concise topFixes, a complete ATS-friendly rewrittenResume in plain text, and resumeData structured according to the provided schema. Put information into the correct sections. If any information is missing, return an empty string or empty array instead of inventing it. Keep the resumeData consistent with rewrittenResume.",      prompt,
       jsonSchema: improveJsonSchema,
       validator: improveResultSchema,
     });

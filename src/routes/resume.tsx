@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Copy, Download, FileText, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import ResumeTemplate from "@/components/resume-template";
 
 import { BulletList, Checklist, PageHead, Panel, ScoreRing, Stepper } from "@/components/coach-ui";
 import { CompanyMatches } from "@/components/company-matches";
@@ -200,23 +201,84 @@ function ResumePage() {
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  const downloadPdf = () => {
-    const text = need();
-    if (!text) return;
-    const w = window.open("", "_blank");
-    if (!w) {
-      toast.error("Please allow pop-ups to download the PDF.");
-      return;
-    }
-    w.document.write(
-      '<title>Improved Resume</title><pre style="font-family:Georgia,serif;font-size:14px;white-space:pre-wrap;padding:30px;line-height:1.5"></pre>',
-    );
-    const pre = w.document.querySelector("pre");
-    if (pre) pre.textContent = text;
-    w.document.close();
-    w.focus();
-    setTimeout(() => w.print(), 300);
-  };
+ 
+const downloadPdf = () => {
+  if (!improved?.resumeData) {
+    toast.error("Improve your resume first.");
+    return;
+  }
+
+  const resumeElement = document.getElementById("resume-template");
+
+  if (!resumeElement) {
+    toast.error("Resume template not found.");
+    return;
+  }
+
+  const w = window.open("", "_blank");
+
+  if (!w) {
+    toast.error("Please allow pop-ups to download the PDF.");
+    return;
+  }
+
+  const resumeHTML = resumeElement.outerHTML;
+
+  w.document.open();
+  w.document.write(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>Improved Resume</title>
+        <style>
+          @page {
+            size: A4;
+            margin: 12mm;
+          }
+
+          * {
+            box-sizing: border-box;
+          }
+
+          body {
+            margin: 0;
+            padding: 0;
+            background: white;
+            color: #111;
+            font-family: Arial, sans-serif;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+
+          #resume-template {
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+
+          @media print {
+            body {
+              background: white;
+            }
+          }
+        </style>
+      </head>
+
+      <body>
+        ${resumeHTML}
+      </body>
+    </html>
+  `);
+
+  w.document.close();
+  w.focus();
+
+  setTimeout(() => {
+    w.print();
+  }, 500);
+};
+
 
   return (
     <div className="page-enter">
@@ -539,7 +601,9 @@ function ResumePage() {
                     }
                   />
                   <h4 className="mt-5 mb-2 font-bold">Rewritten resume</h4>
-                  <pre className="resume-out">{improved.rewrittenResume}</pre>
+                  <div className="overflow-x-auto rounded-lg border bg-white">
+                    <ResumeTemplate resume={improved.resumeData} />
+                  </div>
                 </div>
               ) : (
                 <p className="text-muted-foreground">
