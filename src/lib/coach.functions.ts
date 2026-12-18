@@ -516,6 +516,7 @@ return result;
 
 const resumeCareerInput = z.object({
   resumeText: z.string().min(MIN_RESUME_CHARS).max(MAX_RESUME_CHARS),
+  goal: z.string().max(300).nullable().optional(),
 });
 
 const resumeCareerResultSchema = z.object({
@@ -630,12 +631,21 @@ export const careerGuidanceFromResume = createServerFn({ method: "POST" })
     const raw = await runStructuredJson({
       name: "resume_career_guidance",
       instructions: [
-        "You are MargAi, a practical AI career advisor.",
-        "Analyze the candidate's uploaded resume (skills, education, projects, experience, certifications).",
-        "Provide: (1) currentSkillLevel and a short 1-2 sentence summary, (2) a personalized career roadmap with suitable careerPaths, relevantRoles, skillsToImprove, technologiesToLearn, 4-5 clear step-by-step learningSteps, certifications, and projects, (3) at least 5 real, relevant companyMatches sorted highest matchPercentage first (realistic estimates 45-96) with domain, suitableRoles, a short reason, and missingSkills, and (4) personalized recommendations including bestCareerPath, entryLevelJobsAndInternships, skillsToLearnNext, projectsToBuild, shortTermGoals, and longTermGoals.",
-        "Keep all points concise, clear, and actionable.",
-      ].join(" "),
-      prompt: `Resume text:\n${data.resumeText}`,
+  "You are MargAi, a practical AI career advisor.",
+  "Analyze the candidate's uploaded resume (skills, education, projects, experience, certifications).",
+  "Consider the candidate's personal career goal when generating all career recommendations.",
+  "If a career goal is provided, prioritize career paths, relevant roles, technologies, projects and learning steps that help achieve that goal.",
+  "Compare the candidate's current skills with the skills required for their target career.",
+  "If the goal is unrealistic for the current skill level, provide a practical step-by-step path to reach it.",
+  "If no goal is provided, recommend the most suitable career direction based on the resume.",
+  "Provide: (1) currentSkillLevel and a short 1-2 sentence summary, (2) a personalized career roadmap with suitable careerPaths, relevantRoles, skillsToImprove, technologiesToLearn, 4-5 clear step-by-step learningSteps, certifications, and projects, (3) at least 5 real, relevant companyMatches sorted highest matchPercentage first (realistic estimates 45-96) with domain, suitableRoles, a short reason, and missingSkills, and (4) personalized recommendations including bestCareerPath, entryLevelJobsAndInternships, skillsToLearnNext, projectsToBuild, shortTermGoals, and longTermGoals.",
+  "Keep all points concise, clear, and actionable."
+].join(" "),
+prompt: [
+  data.goal ? `Candidate's career goal: ${data.goal}` : "Candidate has not specified a career goal.",
+  "Resume text:",
+  data.resumeText
+].join("\n\n"),
       jsonSchema: resumeCareerJsonSchema,
       validator: resumeCareerResultSchema,
     });

@@ -67,6 +67,7 @@ function CareerPage() {
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planFor, setPlanFor] = useState("");
+  const [resumeGoal, setResumeGoal] = useState("");
 
   /* ---- new resume-based personalized career guidance ---- */
   const [rSource, setRSource] = useState<ResumeSource>({ mode: "upload", file: null });
@@ -131,8 +132,12 @@ function CareerPage() {
         return;
       }
       setRBusy("Building your personalized career roadmap & company matches...");
-      const result = await careerGuidanceFromResume({ data: { resumeText: text } });
-      setRPlan(result);
+      const result = await careerGuidanceFromResume({
+        data: {
+          resumeText: text,
+          goal: resumeGoal.trim() || null,
+        },
+      });      setRPlan(result);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -162,6 +167,26 @@ function CareerPage() {
               uploadLabel="Upload Resume (PDF/DOCX)"
               pasteLabel="Paste Resume Text"
             />
+
+            <div className="mt-5">
+              <label htmlFor="resumeGoal" className="field-label">
+                Your goal
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
+              </label>
+
+              <input
+                id="resumeGoal"
+                type="text"
+                className="field"
+                maxLength={300}
+                value={resumeGoal}
+                onChange={(e) => setResumeGoal(e.target.value)}
+                placeholder="e.g. I want to become a Full Stack Developer within 1 year"
+              />
+            </div>
+
             <div className="mt-5 flex flex-wrap gap-3">
               <Button
                 type="button"
